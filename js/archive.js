@@ -136,6 +136,16 @@
       src: "images/gallery-shepherd.jpg",
       alt: "",
       category: "ministry"
+    },
+    {
+      src: "images/archive-trio.jpg",
+      alt: "Three men standing together",
+      category: "ministry"
+    },
+    {
+      src: "images/archive-duo.jpg",
+      alt: "Two men standing together",
+      category: "ministry"
     }
   ];
 
