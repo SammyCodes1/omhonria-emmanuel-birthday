@@ -299,6 +299,20 @@
 
     var index = 0;
     var lastFocus = null;
+    var isOpen = false;
+    var scrollY = 0;
+    var touchStartX = 0;
+    var touchStartY = 0;
+    var trackingTouch = false;
+    var lastSwipeAt = 0;
+
+    function focusables() {
+      return [closeBtn, prevBtn, nextBtn].filter(function (el) {
+        if (!el) return false;
+        if (el.hidden) return false;
+        return window.getComputedStyle(el).display !== "none";
+      });
+    }
 
     function set(i, list) {
       var items = list || visibleButtons();
@@ -308,30 +322,102 @@
       var photo = ARCHIVE_PHOTOS[photoIndex];
       if (!photo) return;
       image.src = photo.src;
-      image.alt = photo.alt || "";
+      image.alt = photo.alt || photo.caption || "";
       if (caption) {
-        var text = (photo.alt || "").trim();
-        caption.textContent = text;
-        caption.hidden = !text;
+        caption.textContent = "";
+        caption.hidden = true;
       }
+    }
+
+    var priorScrollRestoration = null;
+
+    function lockScroll() {
+      scrollY = window.scrollY || window.pageYOffset || 0;
+      try {
+        priorScrollRestoration = history.scrollRestoration;
+        history.scrollRestoration = "manual";
+      } catch (err) {}
+      document.body.classList.add("is-lightbox-open");
+      document.body.style.position = "fixed";
+      document.body.style.top = "-" + scrollY + "px";
+      document.body.style.left = "0";
+      document.body.style.right = "0";
+      document.body.style.width = "100%";
+    }
+
+    function jumpTo(y) {
+      var html = document.documentElement;
+      var previous = html.style.scrollBehavior;
+      html.style.scrollBehavior = "auto";
+      window.scrollTo(0, y);
+      html.style.scrollBehavior = previous;
+    }
+
+    function unlockScroll() {
+      var y = scrollY;
+      document.body.classList.remove("is-lightbox-open");
+      document.body.style.position = "";
+      document.body.style.top = "";
+      document.body.style.left = "";
+      document.body.style.right = "";
+      document.body.style.width = "";
+      jumpTo(y);
+      // history.back() may also try to restore scroll after popstate.
+      var tries = 0;
+      function pin() {
+        if (Math.abs((window.scrollY || 0) - y) > 1) jumpTo(y);
+        tries += 1;
+        if (tries < 16) requestAnimationFrame(pin);
+      }
+      requestAnimationFrame(pin);
+      setTimeout(function () {
+        jumpTo(y);
+        try {
+          if (priorScrollRestoration) history.scrollRestoration = priorScrollRestoration;
+        } catch (err) {}
+      }, 50);
+    }
+
+    function pushLightboxHistory() {
+      try {
+        if (!(history.state && history.state.archiveLightbox)) {
+          // Same URL (no hash): a #lightbox hash would jump to the dialog's id and break scroll.
+          history.pushState({ archiveLightbox: true }, "", location.pathname + location.search);
+        }
+      } catch (err) {}
+    }
+
+    function hideUi() {
+      if (!isOpen) return;
+      isOpen = false;
+      lightbox.hidden = true;
+      image.removeAttribute("src");
+      unlockScroll();
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
     }
 
     function open(fromButton) {
       var items = visibleButtons();
       var start = items.indexOf(fromButton);
       if (start < 0) start = 0;
-      lastFocus = document.activeElement;
+      lastFocus = fromButton || document.activeElement;
       set(start, items);
-      lightbox.hidden = false;
-      document.body.classList.add("is-lightbox-open");
+      if (!isOpen) {
+        isOpen = true;
+        lockScroll();
+        lightbox.hidden = false;
+        pushLightboxHistory();
+      }
       if (closeBtn) closeBtn.focus();
     }
 
     function close() {
-      lightbox.hidden = true;
-      document.body.classList.remove("is-lightbox-open");
-      image.removeAttribute("src");
-      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+      if (!isOpen) return;
+      if (history.state && history.state.archiveLightbox) {
+        history.back();
+        return;
+      }
+      hideUi();
     }
 
     grid.addEventListener("click", function (event) {
@@ -348,18 +434,65 @@
       if (event.target === lightbox) close();
     });
 
+    lightbox.addEventListener("touchstart", function (event) {
+      if (event.touches.length !== 1) return;
+      if (event.target.closest && event.target.closest("button")) return;
+      touchStartX = event.touches[0].clientX;
+      touchStartY = event.touches[0].clientY;
+      trackingTouch = true;
+    }, { passive: true });
+
+    lightbox.addEventListener("touchend", function (event) {
+      if (!trackingTouch) return;
+      trackingTouch = false;
+      if (!event.changedTouches.length) return;
+      var now = Date.now();
+      if (now - lastSwipeAt < 350) return;
+      var dx = event.changedTouches[0].clientX - touchStartX;
+      var dy = event.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+      lastSwipeAt = now;
+      if (dx < 0) set(index + 1);
+      else set(index - 1);
+    }, { passive: true });
+
+    lightbox.addEventListener("touchcancel", function () {
+      trackingTouch = false;
+    }, { passive: true });
+
     document.addEventListener("keydown", function (event) {
-      if (lightbox.hidden) return;
+      if (!isOpen || lightbox.hidden) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();
-      } else if (event.key === "ArrowLeft") {
+        return;
+      }
+      if (event.key === "ArrowLeft") {
         event.preventDefault();
         set(index - 1);
-      } else if (event.key === "ArrowRight") {
+        return;
+      }
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         set(index + 1);
+        return;
       }
+      if (event.key !== "Tab") return;
+      var list = focusables();
+      if (!list.length) return;
+      var first = list[0];
+      var last = list[list.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    window.addEventListener("popstate", function () {
+      if (isOpen) hideUi();
     });
   }
 
