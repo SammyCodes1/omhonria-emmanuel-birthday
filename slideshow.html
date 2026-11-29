@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0A1A3A" />
+    <meta
+      name="description"
+      content="Leave a blessing for Pastor Omhonria Emmanuel. Every word will be read with joy."
+    />
+    <title>Birthday Wishes | Pastor Omhonria Emmanuel</title>
+    <!-- Open Graph / Twitter preview. Image must be an absolute https URL. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:site_name" content="Pastor Omhonria Emmanuel | A Birthday Celebration" />
+    <meta property="og:title" content="Birthday Wishes | Pastor Omhonria Emmanuel" />
+    <meta property="og:description" content="Leave a blessing for Pastor Omhonria Emmanuel. Every word will be read with joy." />
+    <meta property="og:url" content="https://omhonria-emmanuel-birthday.vercel.app/slideshow.html" />
+    <meta property="og:image" content="https://omhonria-emmanuel-birthday.vercel.app/images/share-preview.jpg" />
+    <meta property="og:image:secure_url" content="https://omhonria-emmanuel-birthday.vercel.app/images/share-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Portrait of Pastor Omhonria Emmanuel." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Birthday Wishes | Pastor Omhonria Emmanuel" />
+    <meta name="twitter:description" content="Leave a blessing for Pastor Omhonria Emmanuel. Every word will be read with joy." />
+    <meta name="twitter:image" content="https://omhonria-emmanuel-birthday.vercel.app/images/share-preview.jpg" />
+    <meta name="twitter:image:alt" content="Portrait of Pastor Omhonria Emmanuel." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Poppins:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css?v=20261125i" />
+    <link rel="stylesheet" href="css/slideshow.css?v=20261125i" />
+  </head>
+  <body class="page-slideshow">
+    <div class="slideshow" id="slideshow">
+      <a class="slideshow-back" href="index.html#wishes">Back to Birthday Wishes</a>
+      <p class="slideshow-kicker">Birthday Wishes</p>
+      <div class="slideshow-stage" id="slideshow-stage" aria-live="polite" hidden>
+        <article class="slideshow-slide slideshow-slide--a">
+          <div class="slideshow-copy">
+            <p class="slideshow-message"></p>
+            <p class="slideshow-name"></p>
+            <p class="slideshow-position"></p>
+          </div>
+        </article>
+        <article class="slideshow-slide slideshow-slide--b">
+          <div class="slideshow-copy">
+            <p class="slideshow-message"></p>
+            <p class="slideshow-name"></p>
+            <p class="slideshow-position"></p>
+          </div>
+        </article>
+      </div>
+      <p class="slideshow-status" id="slideshow-status">Loading wishes…</p>
+      <div class="slideshow-controls" id="slideshow-controls" hidden>
+        <button class="slideshow-btn" id="slideshow-prev" type="button" aria-label="Previous">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+          <span class="btn-text">Previous</span>
+        </button>
+        <button class="slideshow-btn" id="slideshow-play" type="button" aria-label="Pause" aria-pressed="true">
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z" /></svg>
+          <span class="btn-text slideshow-play-label">Pause</span>
+        </button>
+        <button class="slideshow-btn" id="slideshow-next" type="button" aria-label="Next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          <span class="btn-text">Next</span>
+        </button>
+        <button class="slideshow-btn" id="slideshow-full" type="button" aria-label="Fullscreen" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" /></svg>
+          <span class="btn-text slideshow-full-label">Full screen</span>
+        </button>
+        <p class="slideshow-count" id="slideshow-count"></p>
+      </div>
+    </div>
+    <script type="module" src="js/slideshow.js?v=20261125i"></script>
+  </body>
+</html>

@@ -1797,6 +1797,22 @@ body.is-lightbox-open .site-nav {
   text-transform: uppercase;
 }
 
+.wishes-slideshow-link {
+  color: var(--gold-light);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wishes-slideshow-link:hover,
+.wishes-slideshow-link:focus-visible {
+  color: var(--cream);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 .wish-wall {
   column-count: 1;
   column-gap: 1.15rem;
