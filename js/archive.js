@@ -146,6 +146,16 @@
       src: "images/archive-duo.jpg",
       alt: "Two men standing together",
       category: "ministry"
+    },
+    {
+      src: "images/gallery-celebrant-guitar.jpg",
+      alt: "Smiling in a black cap with a guitar",
+      category: "portraits"
+    },
+    {
+      src: "images/gallery-celebrant-turtleneck.jpg",
+      alt: "Seated in a white turtleneck",
+      category: "portraits"
     }
   ];
 
