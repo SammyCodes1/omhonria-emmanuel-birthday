@@ -72,6 +72,16 @@
       group: true
     },
     {
+      src: "images/gallery-celebrant-guitar.jpg",
+      alt: "Smiling in a black cap with a guitar",
+      category: "ministry"
+    },
+    {
+      src: "images/gallery-celebrant-turtleneck.jpg",
+      alt: "Seated in a white turtleneck",
+      category: "ministry"
+    },
+    {
       src: "images/gallery-celebrant-bw.jpg",
       alt: "The Birthday Celebrant",
       caption: "The Birthday Celebrant",
@@ -146,16 +156,6 @@
       src: "images/archive-duo.jpg",
       alt: "Two men standing together",
       category: "ministry"
-    },
-    {
-      src: "images/gallery-celebrant-guitar.jpg",
-      alt: "Smiling in a black cap with a guitar",
-      category: "portraits"
-    },
-    {
-      src: "images/gallery-celebrant-turtleneck.jpg",
-      alt: "Seated in a white turtleneck",
-      category: "portraits"
     }
   ];
 
