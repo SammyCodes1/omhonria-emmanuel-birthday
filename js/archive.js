@@ -82,6 +82,11 @@
       category: "ministry"
     },
     {
+      src: "images/gallery-celebrant-singing.jpg",
+      alt: "Singing into the microphone",
+      category: "ministry"
+    },
+    {
       src: "images/gallery-celebrant-bw.jpg",
       alt: "The Birthday Celebrant",
       caption: "The Birthday Celebrant",
