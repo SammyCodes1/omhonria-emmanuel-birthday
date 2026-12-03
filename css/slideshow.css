@@ -50,6 +50,36 @@ body.page-slideshow {
   opacity: 1;
 }
 
+.slideshow-close {
+  position: fixed;
+  top: 0.85rem;
+  right: 0.95rem;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--gold-light, #f0d77b);
+  text-decoration: none;
+  opacity: 0.9;
+  transition: opacity 280ms ease, color 280ms ease;
+}
+
+.slideshow-close svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.slideshow-close:hover,
+.slideshow-close:focus-visible {
+  color: var(--cream, #faf7ef);
+  opacity: 1;
+}
+
 .slideshow-kicker {
   margin: 2.4rem 0 0;
   text-align: center;
@@ -205,13 +235,15 @@ body.page-slideshow {
 
 .slideshow.is-idle .slideshow-controls,
 .slideshow.is-idle .slideshow-back,
+.slideshow.is-idle .slideshow-close,
 .slideshow.is-idle .slideshow-kicker {
   opacity: 0;
   visibility: hidden;
 }
 
 .slideshow.is-idle .slideshow-controls:focus-within,
-.slideshow.is-idle .slideshow-back:focus-visible {
+.slideshow.is-idle .slideshow-back:focus-visible,
+.slideshow.is-idle .slideshow-close:focus-visible {
   opacity: 1;
   visibility: visible;
 }
@@ -283,6 +315,11 @@ body.page-slideshow {
     top: 0.9rem;
   }
 
+  .slideshow-close {
+    top: 0.7rem;
+    right: 0.7rem;
+  }
+
   .slideshow-message {
     --slide-max-size: 34px;
     max-width: 22ch;
@@ -311,6 +348,7 @@ body.page-slideshow {
   .slideshow-slide,
   .slideshow-controls,
   .slideshow-back,
+  .slideshow-close,
   .slideshow-kicker,
   .slideshow-btn {
     transition: none;
