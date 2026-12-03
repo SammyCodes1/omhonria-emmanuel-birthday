@@ -83,6 +83,24 @@ if (!stage || !root) {
     return 0;
   }
 
+  function wishRank(wish) {
+    const name = String((wish && wish.name) || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    if (name === "omhonria pauline") return 0;
+    if (name === "oriade victor") return 1;
+    return 2;
+  }
+
+  function sortWishes(list) {
+    return list.slice().sort(function (a, b) {
+      const rank = wishRank(a) - wishRank(b);
+      if (rank !== 0) return rank;
+      return timeOf(b) - timeOf(a);
+    });
+  }
+
   function mapWish(id, data) {
     return {
       id: id,
@@ -239,7 +257,7 @@ if (!stage || !root) {
     const wishes = list.filter(function (wish) {
       return wish && wish.message;
     });
-    state.wishes = wishes;
+    state.wishes = sortWishes(wishes);
     if (!wishes.length) {
       showEmpty();
       return;
@@ -265,6 +283,8 @@ if (!stage || !root) {
           return mapWish(wish.id, wish);
         })
         .sort(function (a, b) {
+          const rank = wishRank(a) - wishRank(b);
+          if (rank !== 0) return rank;
           return timeOf(b) - timeOf(a);
         });
     } catch (err) {
@@ -279,7 +299,7 @@ if (!stage || !root) {
     const app = appMod.initializeApp(firebaseConfig);
     const db = dbMod.getFirestore(app);
     const collectionRef = dbMod.collection(db, "wishes");
-    // Same collection and newest-first order as the wish wall. No write path.
+    // Same collection as the wish wall. The client pins Pauline, then Oriade. No write path.
     const wishesQuery = dbMod.query(collectionRef, dbMod.orderBy("createdAt", "desc"));
     dbMod.onSnapshot(
       wishesQuery,

@@ -161,8 +161,20 @@ if (form && wall) {
     return 0;
   }
 
+  function wishRank(wish) {
+    const name = String((wish && wish.name) || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    if (name === "omhonria pauline") return 0;
+    if (name === "oriade victor") return 1;
+    return 2;
+  }
+
   function sortWishes(list) {
     return list.slice().sort(function (a, b) {
+      const rank = wishRank(a) - wishRank(b);
+      if (rank !== 0) return rank;
       return timeOf(b) - timeOf(a);
     });
   }
