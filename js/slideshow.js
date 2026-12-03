@@ -232,29 +232,59 @@ if (!stage || !root) {
     }, wait);
   }
 
-  function goTo(nextIndex, direction) {
+  function clearSlideMotion(slide) {
+    if (!slide) return;
+    slide.classList.remove("is-instant", "is-off-left", "is-off-right", "is-from-prev");
+  }
+
+  function goTo(nextIndex, direction, motion) {
     const n = state.wishes.length;
     if (!n) return;
     const index = ((nextIndex % n) + n) % n;
     const wish = state.wishes[index];
     if (!wish) return;
+    const slideMotion = motion === "slide" && !state.reduceMotion && !state.firstPaint;
 
     if (state.firstPaint || state.reduceMotion || state.front === null) {
       fillSlide(state.front, wish);
+      clearSlideMotion(state.front);
+      clearSlideMotion(state.back);
       state.front.classList.add("is-current");
       if (state.back) state.back.classList.remove("is-current");
       state.firstPaint = false;
+    } else if (slideMotion) {
+      fillSlide(state.back, wish);
+      const outgoing = state.front;
+      const incoming = state.back;
+      const enterFrom = direction < 0 ? "is-off-left" : "is-off-right";
+      const leaveTo = direction < 0 ? "is-off-right" : "is-off-left";
+      clearSlideMotion(incoming);
+      incoming.classList.add("is-instant", enterFrom);
+      incoming.classList.remove("is-current");
+      void incoming.offsetWidth;
+      incoming.classList.remove("is-instant", enterFrom);
+      incoming.classList.add("is-current");
+      outgoing.classList.remove("is-current");
+      outgoing.classList.add(leaveTo);
+      state.front = incoming;
+      state.back = outgoing;
+      state.slideToken = (state.slideToken || 0) + 1;
+      const token = state.slideToken;
+      window.setTimeout(function () {
+        if (state.slideToken !== token) return;
+        clearSlideMotion(outgoing);
+      }, FADE_MS);
+      window.setTimeout(function () {
+        fitText(incoming);
+      }, 40);
     } else {
       fillSlide(state.back, wish);
       const outgoing = state.front;
       const incoming = state.back;
+      clearSlideMotion(incoming);
+      clearSlideMotion(outgoing);
       incoming.classList.add("is-current");
       outgoing.classList.remove("is-current");
-      if (direction < 0) {
-        incoming.classList.add("is-from-prev");
-      } else {
-        incoming.classList.remove("is-from-prev");
-      }
       state.front = incoming;
       state.back = outgoing;
       window.setTimeout(function () {
@@ -358,10 +388,81 @@ if (!stage || !root) {
     pokeIdle();
   }
 
-  function prev() {
+  function prev(motion) {
     if (state.wishes.length < 2) return;
-    goTo(state.index - 1, -1);
+    goTo(state.index - 1, -1, motion);
     pokeIdle();
+  }
+
+  function bindSwipe() {
+    let swipe = null;
+    const minDistance = 48;
+
+    function fromControl(target) {
+      return Boolean(target && target.closest && target.closest("a, button, input, textarea, select"));
+    }
+
+    root.addEventListener(
+      "touchstart",
+      function (event) {
+        if (event.touches.length !== 1 || state.wishes.length < 2) return;
+        if (fromControl(event.target)) return;
+        const touch = event.touches[0];
+        swipe = {
+          x: touch.clientX,
+          y: touch.clientY,
+          id: touch.identifier,
+          axis: "",
+        };
+      },
+      { passive: true }
+    );
+
+    root.addEventListener(
+      "touchmove",
+      function (event) {
+        if (!swipe || event.touches.length !== 1) return;
+        const touch = event.touches[0];
+        if (touch.identifier !== swipe.id) return;
+        const dx = touch.clientX - swipe.x;
+        const dy = touch.clientY - swipe.y;
+        if (!swipe.axis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+          swipe.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        }
+        if (swipe.axis === "x") event.preventDefault();
+      },
+      { passive: false }
+    );
+
+    root.addEventListener(
+      "touchend",
+      function (event) {
+        if (!swipe) return;
+        const start = swipe;
+        swipe = null;
+        let touch = null;
+        for (let i = 0; i < event.changedTouches.length; i += 1) {
+          if (event.changedTouches[i].identifier === start.id) {
+            touch = event.changedTouches[i];
+            break;
+          }
+        }
+        if (!touch || start.axis !== "x") return;
+        const dx = touch.clientX - start.x;
+        if (Math.abs(dx) < minDistance) return;
+        if (dx < 0) next("slide");
+        else prev("slide");
+      },
+      { passive: true }
+    );
+
+    root.addEventListener(
+      "touchcancel",
+      function () {
+        swipe = null;
+      },
+      { passive: true }
+    );
   }
 
   function isFullscreen() {
@@ -399,6 +500,8 @@ if (!stage || !root) {
       root.classList.add("is-idle");
     }, IDLE_MS);
   }
+
+  bindSwipe();
 
   if (playBtn) playBtn.addEventListener("click", togglePlay);
   if (prevBtn) prevBtn.addEventListener("click", prev);

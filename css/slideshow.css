@@ -106,7 +106,20 @@ body.page-slideshow {
   justify-content: center;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 800ms ease;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 800ms ease, transform 700ms ease;
+}
+
+.slideshow-slide.is-instant {
+  transition: none;
+}
+
+.slideshow-slide.is-off-left {
+  transform: translate3d(-100%, 0, 0);
+}
+
+.slideshow-slide.is-off-right {
+  transform: translate3d(100%, 0, 0);
 }
 
 .slideshow-slide.is-current {
