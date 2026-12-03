@@ -2,6 +2,7 @@ import { firebaseConfig } from "./firebase-config.js";
 
 const NAME_MAX = 60;
 const MESSAGE_MAX = 6000;
+const PHOTO_MAX = 700000;
 const POSITIONS = ["Family", "Friends", "Church Member", "Leader", "Wife"];
 const FIREBASE_VERSION = "10.14.1";
 const CDN = "https://www.gstatic.com/firebasejs/" + FIREBASE_VERSION + "/";
@@ -108,12 +109,20 @@ if (!stage || !root) {
     });
   }
 
+  function cleanPhoto(value) {
+    const raw = String(value || "").replace(/\s/g, "");
+    if (!raw || raw.length >= PHOTO_MAX) return "";
+    if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw)) return raw;
+    return "";
+  }
+
   function mapWish(id, data) {
     return {
       id: id,
       name: sanitize(data.name, NAME_MAX),
       position: cleanPosition(data.position),
       message: sanitizeMessage(data.message, MESSAGE_MAX),
+      photo: cleanPhoto(data.photo),
       createdAt: data.createdAt || null,
     };
   }
@@ -161,6 +170,7 @@ if (!stage || !root) {
     const message = slide.querySelector(".slideshow-message");
     const name = slide.querySelector(".slideshow-name");
     const position = slide.querySelector(".slideshow-position");
+    const portrait = slide.querySelector(".slideshow-portrait");
     message.textContent = wish.message;
     name.textContent = wish.name;
     name.hidden = !wish.name;
@@ -168,6 +178,19 @@ if (!stage || !root) {
       const showPosition = wish.position && wish.position !== "Wife";
       position.textContent = showPosition ? wish.position : "";
       position.hidden = !showPosition;
+    }
+    if (portrait) {
+      if (wish.photo) {
+        portrait.src = wish.photo;
+        portrait.alt = "Picture added by " + (wish.name || "this wish");
+        portrait.hidden = false;
+        slide.classList.add("has-portrait");
+      } else {
+        portrait.removeAttribute("src");
+        portrait.alt = "";
+        portrait.hidden = true;
+        slide.classList.remove("has-portrait");
+      }
     }
     fitText(slide);
   }
