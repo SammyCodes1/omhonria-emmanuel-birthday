@@ -259,24 +259,33 @@ if (form && wall) {
     });
   }
 
-  function saveFramePhoto(wish, dataUrl) {
-    if (state.usingFirebase && state.updateDoc && state.doc && state.db && wish.id) {
-      return state.updateDoc(state.doc(state.db, "wishes", wish.id), { photo: dataUrl });
+  function saveFramePhoto(wish, dataUrl, code) {
+    if (
+      state.usingFirebase &&
+      state.writeBatch &&
+      state.doc &&
+      state.db &&
+      wish.id === "PaulineWish7kQmN3pLx2" &&
+      code
+    ) {
+      const batch = state.writeBatch(state.db);
+      batch.set(state.doc(state.db, "photoGate", "pauline"), {
+        code: code,
+        photo: dataUrl,
+      });
+      batch.update(state.doc(state.db, "wishes", wish.id), { photo: dataUrl });
+      return batch.commit();
     }
-    const list = readLocal().map(function (item) {
-      if (item.id !== wish.id) return item;
-      return Object.assign({}, item, { photo: dataUrl });
-    });
-    writeLocal(list);
-    state.wishes = list;
-    render();
-    return Promise.resolve();
+    return Promise.reject(new Error("code"));
   }
 
   function buildFrame(wish) {
-    const frame = document.createElement("label");
+    const wrap = document.createElement("div");
+    wrap.className = "wish-portrait";
+    const frame = document.createElement("div");
     frame.className = "wish-frame";
     const photo = cleanPhoto(wish.photo);
+    const editLabel = photo ? "Change picture" : "Add a picture";
 
     if (photo) {
       const img = document.createElement("img");
@@ -287,37 +296,63 @@ if (form && wall) {
     } else {
       const empty = document.createElement("span");
       empty.className = "wish-frame-empty";
-      empty.textContent = "Add a picture";
+      empty.textContent = "Picture";
       frame.appendChild(empty);
     }
+
+    const edit = document.createElement("button");
+    edit.className = "wish-frame-edit";
+    edit.type = "button";
+    edit.textContent = editLabel;
 
     const input = document.createElement("input");
     input.className = "wish-frame-input";
     input.type = "file";
     input.accept = "image/jpeg,image/png,image/webp";
-    input.setAttribute(
-      "aria-label",
-      photo ? "Change the picture on this wish" : "Add a picture to this wish"
-    );
+    input.tabIndex = -1;
+    input.setAttribute("aria-hidden", "true");
+
+    let pictureCode = "";
+    edit.addEventListener("click", function () {
+      const typed = window.prompt("Enter your private picture code.");
+      pictureCode = String(typed || "").trim();
+      if (!pictureCode) return;
+      input.click();
+    });
     input.addEventListener("change", function () {
       const file = input.files && input.files[0];
+      const code = pictureCode;
+      pictureCode = "";
       input.value = "";
-      if (!file) return;
-      const empty = frame.querySelector(".wish-frame-empty");
-      if (empty) empty.textContent = "Saving";
+      if (!file || !code) return;
+      edit.textContent = "Saving";
+      edit.disabled = true;
       frame.setAttribute("aria-busy", "true");
       readFrameFile(file)
         .then(function (dataUrl) {
-          return saveFramePhoto(wish, dataUrl);
+          return saveFramePhoto(wish, dataUrl, code);
         })
-        .catch(function () {
+        .catch(function (err) {
           frame.removeAttribute("aria-busy");
-          if (empty) empty.textContent = "Add a picture";
-          setStatus("The picture could not be added. Please try a smaller photo.", "error");
+          edit.disabled = false;
+          edit.textContent = editLabel;
+          const denied =
+            err &&
+            (err.code === "permission-denied" ||
+              String(err.message || "").toLowerCase().indexOf("permission") !== -1);
+          setStatus(
+            denied
+              ? "That picture code was not accepted."
+              : "The picture could not be added. Please try a smaller photo.",
+            "error"
+          );
         });
     });
-    frame.appendChild(input);
-    return frame;
+
+    wrap.appendChild(frame);
+    wrap.appendChild(edit);
+    wrap.appendChild(input);
+    return wrap;
   }
 
   function render() {
@@ -435,6 +470,7 @@ if (form && wall) {
     state.collectionRef = dbMod.collection(db, "wishes");
     state.addDoc = dbMod.addDoc;
     state.updateDoc = dbMod.updateDoc;
+    state.writeBatch = dbMod.writeBatch;
     state.doc = dbMod.doc;
     state.serverTimestamp = dbMod.serverTimestamp;
 
