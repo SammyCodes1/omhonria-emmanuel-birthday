@@ -161,6 +161,10 @@ if (form && wall) {
     return 0;
   }
 
+  // Joshua John's wish is the last one that stays above Boluwatife Maria.
+  // Anything saved after that is a new wish and follows her.
+  const NEW_WISH_AFTER_MS = Date.parse("2026-12-03T16:40:11.000Z");
+
   function wishRank(wish) {
     const name = String((wish && wish.name) || "")
       .replace(/\s+/g, " ")
@@ -168,6 +172,8 @@ if (form && wall) {
       .toLowerCase();
     if (name === "omhonria pauline") return 0;
     if (name === "oriade victor") return 1;
+    if (name === "boluwatife maria") return 3;
+    if (timeOf(wish) > NEW_WISH_AFTER_MS) return 4;
     return 2;
   }
 
@@ -175,6 +181,7 @@ if (form && wall) {
     return list.slice().sort(function (a, b) {
       const rank = wishRank(a) - wishRank(b);
       if (rank !== 0) return rank;
+      if (wishRank(a) === 4) return timeOf(a) - timeOf(b);
       return timeOf(b) - timeOf(a);
     });
   }

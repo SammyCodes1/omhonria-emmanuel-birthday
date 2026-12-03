@@ -83,6 +83,10 @@ if (!stage || !root) {
     return 0;
   }
 
+  // Joshua John's wish is the last one that stays above Boluwatife Maria.
+  // Anything saved after that is a new wish and follows her.
+  const NEW_WISH_AFTER_MS = Date.parse("2026-12-03T16:40:11.000Z");
+
   function wishRank(wish) {
     const name = String((wish && wish.name) || "")
       .replace(/\s+/g, " ")
@@ -90,6 +94,8 @@ if (!stage || !root) {
       .toLowerCase();
     if (name === "omhonria pauline") return 0;
     if (name === "oriade victor") return 1;
+    if (name === "boluwatife maria") return 3;
+    if (timeOf(wish) > NEW_WISH_AFTER_MS) return 4;
     return 2;
   }
 
@@ -97,6 +103,7 @@ if (!stage || !root) {
     return list.slice().sort(function (a, b) {
       const rank = wishRank(a) - wishRank(b);
       if (rank !== 0) return rank;
+      if (wishRank(a) === 4) return timeOf(a) - timeOf(b);
       return timeOf(b) - timeOf(a);
     });
   }
@@ -278,15 +285,11 @@ if (!stage || !root) {
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(parsed)) return [];
-      return parsed
-        .map(function (wish) {
+      return sortWishes(
+        parsed.map(function (wish) {
           return mapWish(wish.id, wish);
         })
-        .sort(function (a, b) {
-          const rank = wishRank(a) - wishRank(b);
-          if (rank !== 0) return rank;
-          return timeOf(b) - timeOf(a);
-        });
+      );
     } catch (err) {
       return [];
     }
@@ -299,7 +302,7 @@ if (!stage || !root) {
     const app = appMod.initializeApp(firebaseConfig);
     const db = dbMod.getFirestore(app);
     const collectionRef = dbMod.collection(db, "wishes");
-    // Same collection as the wish wall. The client pins Pauline, then Oriade. No write path.
+    // Same collection as the wish wall. The client applies the wall order. No write path.
     const wishesQuery = dbMod.query(collectionRef, dbMod.orderBy("createdAt", "desc"));
     dbMod.onSnapshot(
       wishesQuery,
