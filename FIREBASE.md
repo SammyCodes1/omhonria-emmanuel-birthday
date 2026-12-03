@@ -22,7 +22,7 @@ Wishes are stored in Cloud Firestore so every visitor sees the same wall. Until 
 2. Replace everything with the contents of `firestore.rules` in this folder.
 3. Click **Publish**.
 
-Anyone can read wishes and add a new one. A wish may contain only `name`, `message`, `position` (Family, Friends, or Church Member), and `createdAt`. Edits are blocked. The site has no admin sign-in.
+Anyone can read wishes and add a new one. A wish may contain only `name`, `message`, `position` (Family, Friends, Church Member, Leader, or Wife), and `createdAt`. A Wife wish may later add one `photo` in its frame. No other edits are allowed. The site has no admin sign-in.
 
 ## 4. Register a web app and copy the config
 

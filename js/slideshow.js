@@ -2,7 +2,7 @@ import { firebaseConfig } from "./firebase-config.js";
 
 const NAME_MAX = 60;
 const MESSAGE_MAX = 6000;
-const POSITIONS = ["Family", "Friends", "Church Member", "Leader"];
+const POSITIONS = ["Family", "Friends", "Church Member", "Leader", "Wife"];
 const FIREBASE_VERSION = "10.14.1";
 const CDN = "https://www.gstatic.com/firebasejs/" + FIREBASE_VERSION + "/";
 const STORAGE_KEY = "omhonria-emmanuel-wishes";

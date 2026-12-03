@@ -1,6 +1,6 @@
 import { firebaseConfig } from "./firebase-config.js";
 
-const POSITIONS = ["Family", "Friends", "Church Member", "Leader"];
+const POSITIONS = ["Family", "Friends", "Church Member", "Leader", "Wife"];
 const POSITION_ICONS = {
   Family:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="2.4"/><path d="M5.2 18.5v-1.4c0-2 1.7-3.6 3.8-3.6s3.8 1.6 3.8 3.6v1.4"/><circle cx="16.2" cy="9.2" r="2.1"/><path d="M13.2 18.5v-1.1c0-1.6 1.3-2.9 3-2.9s3 1.3 3 2.9v1.1"/></svg>',
@@ -10,9 +10,12 @@ const POSITION_ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v5"/><path d="M10 5h4"/><path d="M5 11.5 12 7l7 4.5"/><path d="M7 11.5V20h10v-8.5"/><path d="M11 20v-5h2v5"/></svg>',
   Leader:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14.2 9l5.8.5-4.4 3.8 1.4 5.7L12 15.8 6.99 19l1.4-5.7L4 9.5l5.8-.5L12 3.5z"/></svg>',
+  Wife:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19s-6.2-3.8-6.2-8.1A3.55 3.55 0 0 1 12 8.3a3.55 3.55 0 0 1 6.2 2.6C18.2 15.2 12 19 12 19z"/></svg>',
 };
 const NAME_MAX = 60;
 const MESSAGE_MAX = 6000;
+const PHOTO_MAX = 700000;
 const COOLDOWN_MS = 30000;
 const PAGE = 50;
 const STORAGE_KEY = "omhonria-emmanuel-wishes";
@@ -81,6 +84,13 @@ if (form && wall) {
       .slice(0, max);
   }
 
+  function cleanPhoto(value) {
+    const raw = String(value || "").replace(/\s/g, "");
+    if (!raw || raw.length >= PHOTO_MAX) return "";
+    if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw)) return raw;
+    return "";
+  }
+
   function sanitizeMessage(value, max) {
     return String(value || "")
       .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
@@ -121,6 +131,7 @@ if (form && wall) {
           name: sanitize(wish.name, NAME_MAX),
           position: cleanPosition(wish.position),
           message: sanitizeMessage(wish.message, MESSAGE_MAX),
+          photo: cleanPhoto(wish.photo),
           createdAt: createdAt,
         };
       });
@@ -136,6 +147,7 @@ if (form && wall) {
         name: wish.name,
         position: cleanPosition(wish.position),
         message: wish.message,
+        photo: cleanPhoto(wish.photo),
         createdAt: typeof wish.createdAt === "number" ? wish.createdAt : Date.now(),
       };
     });
@@ -185,6 +197,110 @@ if (form && wall) {
     render();
   }
 
+  function readFrameFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type || "")) {
+        reject(new Error("type"));
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        reject(new Error("size"));
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        const maxEdge = 640;
+        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fffefb";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        let quality = 0.82;
+        let data = canvas.toDataURL("image/jpeg", quality);
+        while (data.length >= PHOTO_MAX && quality > 0.4) {
+          quality -= 0.12;
+          data = canvas.toDataURL("image/jpeg", quality);
+        }
+        if (!cleanPhoto(data)) {
+          reject(new Error("photo"));
+          return;
+        }
+        resolve(data);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("load"));
+      };
+      img.src = url;
+    });
+  }
+
+  function saveFramePhoto(wish, dataUrl) {
+    if (state.usingFirebase && state.updateDoc && state.doc && state.db && wish.id) {
+      return state.updateDoc(state.doc(state.db, "wishes", wish.id), { photo: dataUrl });
+    }
+    const list = readLocal().map(function (item) {
+      if (item.id !== wish.id) return item;
+      return Object.assign({}, item, { photo: dataUrl });
+    });
+    writeLocal(list);
+    state.wishes = list;
+    render();
+    return Promise.resolve();
+  }
+
+  function buildFrame(wish) {
+    const frame = document.createElement("label");
+    frame.className = "wish-frame";
+    const photo = cleanPhoto(wish.photo);
+
+    if (photo) {
+      const img = document.createElement("img");
+      img.className = "wish-frame-photo";
+      img.src = photo;
+      img.alt = "Picture added by " + wish.name;
+      frame.appendChild(img);
+    } else {
+      const empty = document.createElement("span");
+      empty.className = "wish-frame-empty";
+      empty.textContent = "Add a picture";
+      frame.appendChild(empty);
+    }
+
+    const input = document.createElement("input");
+    input.className = "wish-frame-input";
+    input.type = "file";
+    input.accept = "image/jpeg,image/png,image/webp";
+    input.setAttribute(
+      "aria-label",
+      photo ? "Change the picture on this wish" : "Add a picture to this wish"
+    );
+    input.addEventListener("change", function () {
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      const empty = frame.querySelector(".wish-frame-empty");
+      if (empty) empty.textContent = "Saving";
+      frame.setAttribute("aria-busy", "true");
+      readFrameFile(file)
+        .then(function (dataUrl) {
+          return saveFramePhoto(wish, dataUrl);
+        })
+        .catch(function () {
+          frame.removeAttribute("aria-busy");
+          if (empty) empty.textContent = "Add a picture";
+          setStatus("The picture could not be added. Please try a smaller photo.", "error");
+        });
+    });
+    frame.appendChild(input);
+    return frame;
+  }
+
   function render() {
     const list = visibleList();
     wall.replaceChildren();
@@ -206,7 +322,8 @@ if (form && wall) {
 
     list.forEach(function (wish) {
       const card = document.createElement("article");
-      card.className = "wish-card";
+      const framed = wish.position === "Wife";
+      card.className = "wish-card" + (framed ? " wish-card--portrait" : "");
 
       const name = document.createElement("h3");
       name.className = "wish-name";
@@ -216,12 +333,23 @@ if (form && wall) {
       message.className = "wish-message";
       message.textContent = wish.message;
 
-      card.appendChild(name);
-      if (wish.position) {
-        const position = document.createElement("p");
-        position.className = "wish-position";
-        fillPositionBadge(position, wish.position);
-        card.appendChild(position);
+      const position = document.createElement("p");
+      position.className = "wish-position";
+      if (wish.position) fillPositionBadge(position, wish.position);
+
+      if (framed) {
+        const top = document.createElement("div");
+        top.className = "wish-card-top";
+        top.appendChild(buildFrame(wish));
+        const id = document.createElement("div");
+        id.className = "wish-card-id";
+        id.appendChild(name);
+        if (wish.position) id.appendChild(position);
+        top.appendChild(id);
+        card.appendChild(top);
+      } else {
+        card.appendChild(name);
+        if (wish.position) card.appendChild(position);
       }
       card.appendChild(message);
 
@@ -285,8 +413,11 @@ if (form && wall) {
     const db = dbMod.getFirestore(app);
 
     state.usingFirebase = true;
+    state.db = db;
     state.collectionRef = dbMod.collection(db, "wishes");
     state.addDoc = dbMod.addDoc;
+    state.updateDoc = dbMod.updateDoc;
+    state.doc = dbMod.doc;
     state.serverTimestamp = dbMod.serverTimestamp;
 
     state.listenWishes = function () {
@@ -306,6 +437,7 @@ if (form && wall) {
               name: sanitize(data.name, NAME_MAX),
               position: cleanPosition(data.position),
               message: sanitizeMessage(data.message, MESSAGE_MAX),
+              photo: cleanPhoto(data.photo),
               createdAt: data.createdAt || null,
             };
           });
@@ -362,7 +494,7 @@ if (form && wall) {
     }
 
     if (!position) {
-      setStatus("Please choose Family, Friends, Church Member, or Leader.", "error");
+      setStatus("Please choose Family, Friends, Church Member, Leader, or Wife.", "error");
       form.elements.position.focus();
       return;
     }
