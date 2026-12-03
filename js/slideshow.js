@@ -141,21 +141,38 @@ if (!stage || !root) {
     statusEl.className = "slideshow-status" + (kind ? " is-" + kind : "");
   }
 
-  function fitText(slide) {
+  function fitText(slide, retry) {
     const message = slide.querySelector(".slideshow-message");
     const area = slide.querySelector(".slideshow-copy");
+    const sign = slide.querySelector(".slideshow-sign");
     if (!message || !area) return;
+    if (area.clientHeight < 40) {
+      if (!retry) {
+        window.requestAnimationFrame(function () {
+          fitText(slide, true);
+        });
+      }
+      return;
+    }
     const max = parseFloat(getComputedStyle(message).getPropertyValue("--slide-max-size")) || 56;
-    const min = 12;
-    if (area.clientHeight < 40) return;
+    const min = 15;
+    const signStyle = sign ? window.getComputedStyle(sign) : null;
+    const signBlock = sign
+      ? sign.offsetHeight +
+        (parseFloat(signStyle.marginTop) || 0) +
+        (parseFloat(signStyle.marginBottom) || 0)
+      : 0;
+    const available = Math.max(48, area.clientHeight - signBlock - 4);
+    message.style.maxHeight = "none";
+    message.style.overflowY = "visible";
     let lo = min;
-    let hi = max;
+    let hi = Math.round(max);
     let best = min;
     while (lo <= hi) {
       const mid = Math.floor((lo + hi) / 2);
       message.style.fontSize = mid + "px";
       const overflow =
-        area.scrollHeight > area.clientHeight + 1 || message.scrollWidth > message.clientWidth + 1;
+        message.scrollHeight > available + 1 || message.scrollWidth > message.clientWidth + 1;
       if (overflow) {
         hi = mid - 1;
       } else {
@@ -164,6 +181,10 @@ if (!stage || !root) {
       }
     }
     message.style.fontSize = best + "px";
+    if (message.scrollHeight > available + 1) {
+      message.style.maxHeight = available + "px";
+      message.style.overflowY = "auto";
+    }
   }
 
   function fillSlide(slide, wish) {
