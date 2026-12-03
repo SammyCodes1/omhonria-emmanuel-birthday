@@ -22,7 +22,7 @@ Wishes are stored in Cloud Firestore so every visitor sees the same wall. Until 
 2. Replace everything with the contents of `firestore.rules` in this folder.
 3. Click **Publish**.
 
-Anyone can read wishes and add a new one. A wish may contain only `name`, `message`, `position` (Family, Friends, Church Member, Leader, or Wife), and `createdAt`. Pauline's picture is changed only with a private code in the rules published in the Firebase console. That code is not stored in this folder. The site has no admin sign-in.
+Anyone can read wishes and add a new one. A wish may contain only `name`, `message`, `position` (Family, Friends, Church Member, Leader, or Wife), and `createdAt`. Wish pictures cannot be added or replaced. The site has no admin sign-in.
 
 ## 4. Register a web app and copy the config
 

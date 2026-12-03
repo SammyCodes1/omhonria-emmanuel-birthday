@@ -216,76 +216,10 @@ if (form && wall) {
     render();
   }
 
-  function readFrameFile(file) {
-    return new Promise(function (resolve, reject) {
-      if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type || "")) {
-        reject(new Error("type"));
-        return;
-      }
-      if (file.size > 8 * 1024 * 1024) {
-        reject(new Error("size"));
-        return;
-      }
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = function () {
-        const maxEdge = 640;
-        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#fffefb";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        let quality = 0.82;
-        let data = canvas.toDataURL("image/jpeg", quality);
-        while (data.length >= PHOTO_MAX && quality > 0.4) {
-          quality -= 0.12;
-          data = canvas.toDataURL("image/jpeg", quality);
-        }
-        if (!cleanPhoto(data)) {
-          reject(new Error("photo"));
-          return;
-        }
-        resolve(data);
-      };
-      img.onerror = function () {
-        URL.revokeObjectURL(url);
-        reject(new Error("load"));
-      };
-      img.src = url;
-    });
-  }
-
-  function saveFramePhoto(wish, dataUrl, code) {
-    if (
-      state.usingFirebase &&
-      state.writeBatch &&
-      state.doc &&
-      state.db &&
-      wish.id === "PaulineWish7kQmN3pLx2" &&
-      code
-    ) {
-      const batch = state.writeBatch(state.db);
-      batch.set(state.doc(state.db, "photoGate", "pauline"), {
-        code: code,
-        photo: dataUrl,
-      });
-      batch.update(state.doc(state.db, "wishes", wish.id), { photo: dataUrl });
-      return batch.commit();
-    }
-    return Promise.reject(new Error("code"));
-  }
-
   function buildFrame(wish) {
-    const wrap = document.createElement("div");
-    wrap.className = "wish-portrait";
     const frame = document.createElement("div");
     frame.className = "wish-frame";
     const photo = cleanPhoto(wish.photo);
-    const editLabel = photo ? "Change picture" : "Add a picture";
 
     if (photo) {
       const img = document.createElement("img");
@@ -293,66 +227,9 @@ if (form && wall) {
       img.src = photo;
       img.alt = "Picture added by " + wish.name;
       frame.appendChild(img);
-    } else {
-      const empty = document.createElement("span");
-      empty.className = "wish-frame-empty";
-      empty.textContent = "Picture";
-      frame.appendChild(empty);
     }
 
-    const edit = document.createElement("button");
-    edit.className = "wish-frame-edit";
-    edit.type = "button";
-    edit.textContent = editLabel;
-
-    const input = document.createElement("input");
-    input.className = "wish-frame-input";
-    input.type = "file";
-    input.accept = "image/jpeg,image/png,image/webp";
-    input.tabIndex = -1;
-    input.setAttribute("aria-hidden", "true");
-
-    let pictureCode = "";
-    edit.addEventListener("click", function () {
-      const typed = window.prompt("Enter your private picture code.");
-      pictureCode = String(typed || "").trim();
-      if (!pictureCode) return;
-      input.click();
-    });
-    input.addEventListener("change", function () {
-      const file = input.files && input.files[0];
-      const code = pictureCode;
-      pictureCode = "";
-      input.value = "";
-      if (!file || !code) return;
-      edit.textContent = "Saving";
-      edit.disabled = true;
-      frame.setAttribute("aria-busy", "true");
-      readFrameFile(file)
-        .then(function (dataUrl) {
-          return saveFramePhoto(wish, dataUrl, code);
-        })
-        .catch(function (err) {
-          frame.removeAttribute("aria-busy");
-          edit.disabled = false;
-          edit.textContent = editLabel;
-          const denied =
-            err &&
-            (err.code === "permission-denied" ||
-              String(err.message || "").toLowerCase().indexOf("permission") !== -1);
-          setStatus(
-            denied
-              ? "That picture code was not accepted."
-              : "The picture could not be added. Please try a smaller photo.",
-            "error"
-          );
-        });
-    });
-
-    wrap.appendChild(frame);
-    wrap.appendChild(edit);
-    wrap.appendChild(input);
-    return wrap;
+    return frame;
   }
 
   function render() {
@@ -470,7 +347,6 @@ if (form && wall) {
     state.collectionRef = dbMod.collection(db, "wishes");
     state.addDoc = dbMod.addDoc;
     state.updateDoc = dbMod.updateDoc;
-    state.writeBatch = dbMod.writeBatch;
     state.doc = dbMod.doc;
     state.serverTimestamp = dbMod.serverTimestamp;
 
