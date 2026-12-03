@@ -165,8 +165,9 @@ if (!stage || !root) {
     name.textContent = wish.name;
     name.hidden = !wish.name;
     if (position) {
-      position.textContent = wish.position || "";
-      position.hidden = !wish.position;
+      const showPosition = wish.position && wish.position !== "Wife";
+      position.textContent = showPosition ? wish.position : "";
+      position.hidden = !showPosition;
     }
     fitText(slide);
   }

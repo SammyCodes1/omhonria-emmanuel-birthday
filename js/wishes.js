@@ -363,7 +363,6 @@ if (form && wall) {
         const id = document.createElement("div");
         id.className = "wish-card-id";
         id.appendChild(name);
-        if (wish.position) id.appendChild(position);
         top.appendChild(id);
         card.appendChild(top);
       } else {
@@ -513,7 +512,7 @@ if (form && wall) {
     }
 
     if (!position) {
-      setStatus("Please choose Family, Friends, Church Member, Leader, or Wife.", "error");
+      setStatus("Please choose Family, Friends, Church Member, or Leader.", "error");
       form.elements.position.focus();
       return;
     }
