@@ -275,6 +275,7 @@ if (form && wall) {
         const id = document.createElement("div");
         id.className = "wish-card-id";
         id.appendChild(name);
+        if (wish.position) id.appendChild(position);
         top.appendChild(id);
         card.appendChild(top);
       } else {
