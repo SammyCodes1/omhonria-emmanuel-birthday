@@ -3879,6 +3879,9 @@ body.is-lightbox-open .site-nav {
 .page-archive .archive-card .archive-item img[src*="archive-duo"] {
   object-position: center 32%;
 }
+.page-archive .archive-card .archive-item img[src*="archive-blueshirt"] {
+  object-position: center 22%;
+}
 
 .archive-item.is-group:hover img,
 .archive-item.is-group:focus-visible img {

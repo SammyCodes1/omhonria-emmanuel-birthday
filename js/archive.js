@@ -72,6 +72,11 @@
       group: true
     },
     {
+      src: "images/archive-blueshirt.jpg",
+      alt: "Pastor Omhonria Emmanuel",
+      category: "ministry"
+    },
+    {
       src: "images/gallery-celebrant-guitar.jpg",
       alt: "Smiling in a black cap with a guitar",
       category: "ministry"
